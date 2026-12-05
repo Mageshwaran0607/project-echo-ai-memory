@@ -1,4 +1,6 @@
-streamlit
-pypdf
-sentence-transformers
-torch
+streamlit>=1.35.0
+pypdf>=4.0.0
+sentence-transformers>=3.0.0
+torch>=2.0.0
+pandas>=2.0.0
+google-genai>=1.0.0

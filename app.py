@@ -2,7 +2,6 @@ import streamlit as st
 from pypdf import PdfReader
 from sentence_transformers import SentenceTransformer, util
 import pandas as pd
-from datetime import datetime
 
 st.set_page_config(page_title="Project Echo | AI Memory", page_icon="🧠", layout="wide")
 
@@ -39,58 +38,59 @@ def extract_text(file):
     return ""
 
 def split_text(text, size=450, overlap=70):
-    words = text.split()
-    step = max(1, size-overlap)
-    return [" ".join(words[i:i+size]) for i in range(0, len(words), step) if words[i:i+size]]
+    words=text.split(); step=max(1,size-overlap)
+    return [" ".join(words[i:i+size]) for i in range(0,len(words),step) if words[i:i+size]]
 
-for key, default in {"chunks": [], "sources": [], "embeddings": None, "indexed_at": None}.items():
-    if key not in st.session_state:
-        st.session_state[key] = default
-
-def search_memory(query, count=3):
-    if not st.session_state.chunks or st.session_state.embeddings is None:
-        return []
-    model = load_model()
-    q_embedding = model.encode(query, convert_to_tensor=True, normalize_embeddings=True)
-    scores = util.cos_sim(q_embedding, st.session_state.embeddings)[0]
-    top = scores.argsort(descending=True)[:count]
-    results = []
-    for idx in top:
-        i = int(idx)
-        results.append({"text": st.session_state.chunks[i], "source": st.session_state.sources[i],
-                        "score": float(scores[i])})
-    return results
+for k,v in {"chunks":[],"sources":[],"embeddings":None}.items():
+    if k not in st.session_state: st.session_state[k]=v
 
 with st.sidebar:
     st.markdown("## 🧠 Project Echo")
-    st.markdown('<div class="echo-muted">AI Organizational Memory Engine</div>', unsafe_allow_html=True)
+    st.markdown('<div class="echo-muted">AI Organizational Memory Engine</div>',unsafe_allow_html=True)
     st.divider()
-    page = st.radio("WORKSPACE NAVIGATION",
-        ["Dashboard", "Document Upload", "AI Knowledge Chat", "Forgotten Knowledge Discovery", "Knowledge Analytics", "Settings"],
-        format_func=lambda p: {"Dashboard":"🏠 Dashboard","Document Upload":"📄 Document Upload",
-        "AI Knowledge Chat":"💬 AI Knowledge Chat","Forgotten Knowledge Discovery":"🔎 Forgotten Knowledge",
-        "Knowledge Analytics":"📊 Knowledge Analytics","Settings":"⚙️ Settings"}[p])
-    st.divider()
-    st.caption("🟢 Semantic search engine")
+    page=st.radio("WORKSPACE NAVIGATION",["Dashboard","Document Upload","AI Knowledge Chat","Forgotten Knowledge Discovery","Knowledge Analytics","Settings"],format_func=lambda p:{"Dashboard":"🏠 Dashboard","Document Upload":"📄 Document Upload","AI Knowledge Chat":"💬 AI Knowledge Chat","Forgotten Knowledge Discovery":"🔎 Forgotten Knowledge","Knowledge Analytics":"📊 Knowledge Analytics","Settings":"⚙️ Settings"}[p])
+    st.divider(); st.caption("🟢 Semantic search engine")
     st.caption(f"📚 {len(st.session_state.chunks)} indexed knowledge units")
     st.caption("TRIVORA 2026 • Prototype")
 
-st.markdown('<div class="echo-card"><div class="echo-tag">LIVE INTELLIGENCE WORKSPACE</div><h1>Project Echo</h1><div class="echo-muted">Your organization’s memory, reimagined — retrieve historical decisions and discover potentially forgotten solutions.</div></div>', unsafe_allow_html=True)
+st.markdown('<div class="echo-card"><div class="echo-tag">LIVE INTELLIGENCE WORKSPACE</div><h1>Project Echo</h1><div class="echo-muted">Your organization’s memory, reimagined — retrieve historical decisions and discover potentially forgotten solutions.</div></div>',unsafe_allow_html=True)
 
-if page == "Dashboard":
+if page=="Dashboard":
     st.subheader("Command Center")
-    a,b,c,d = st.columns(4)
-    a.metric("Documents Indexed", len(set(st.session_state.sources)))
-    b.metric("Knowledge Units", len(st.session_state.chunks))
-    c.metric("Search Engine", "Ready" if st.session_state.chunks else "Waiting")
-    d.metric("Memory Sources", len(set(st.session_state.sources)))
-    left,right = st.columns([1.2,1])
-    with left:
-        st.markdown('<div class="echo-card"><div class="echo-tag">QUICK START</div><h3>Build organizational memory</h3><p>Upload PDF or TXT reports, index the text, then search for historical information.</p></div>', unsafe_allow_html=True)
-    with right:
-        st.markdown('<div class="echo-card"><div class="echo-tag">CORE CAPABILITIES</div><h3>Knowledge retrieval</h3><p>• Semantic document search<br>• Historical solution discovery<br>• Source-aware results<br>• Knowledge analytics</p></div>', unsafe_allow_html=True)
+    a,b,c,d=st.columns(4)
+    a.metric("Documents Indexed",len(set(st.session_state.sources)))
+    b.metric("Knowledge Units",len(st.session_state.chunks))
+    c.metric("Search Engine","Ready" if st.session_state.chunks else "Waiting")
+    d.metric("Memory Sources",len(set(st.session_state.sources)))
+    l,r=st.columns([1.2,1])
+    with l: st.markdown('<div class="echo-card"><div class="echo-tag">QUICK START</div><h3>Build organizational memory</h3><p>Upload PDF or TXT reports, index the text, then search for historical information.</p></div>',unsafe_allow_html=True)
+    with r: st.markdown('<div class="echo-card"><div class="echo-tag">CORE CAPABILITIES</div><h3>Knowledge retrieval</h3><p>• Semantic document search<br>• Historical solution discovery<br>• Source-aware results<br>• Knowledge analytics</p></div>',unsafe_allow_html=True)
 
-elif page == "Document Upload":
+elif page=="Document Upload":
     st.subheader("Document Upload")
-    st.markdown('<div class="echo-muted">Add reports, technical notes, decisions, and incident documents to memory.</div>', unsafe_allow_html=True)
-    files = st.file_uploader("Choose PDF or TXT documents", type=["pdf","txt"], accept_multiple_files=True)
+    st.markdown('<div class="echo-muted">Add reports, technical notes, decisions, and incident documents to memory.</div>',unsafe_allow_html=True)
+    files=st.file_uploader("Choose PDF or TXT documents",type=["pdf","txt"],accept_multiple_files=True)
+    if st.button("⚡ Process & Index Documents",type="primary"):
+        if not files: st.warning("Please select at least one document.")
+        else:
+            chunks=[]; names=[]
+            with st.spinner("Extracting text and building semantic index..."):
+                for f in files:
+                    for chunk in split_text(extract_text(f)):
+                        if chunk.strip(): chunks.append(chunk); names.append(f.name)
+                if chunks:
+                    st.session_state.chunks=chunks; st.session_state.sources=names
+                    st.session_state.embeddings=load_model().encode(chunks,convert_to_tensor=True,normalize_embeddings=True)
+            if chunks: st.success(f"Indexed {len(chunks)} knowledge units from {len(files)} file(s).")
+            else: st.error("No selectable text found. Scanned PDFs may require OCR.")
+    if st.session_state.sources:
+        st.markdown("### Indexed files")
+        st.dataframe(pd.DataFrame({"Source":sorted(set(st.session_state.sources))}),use_container_width=True,hide_index=True)
+
+elif page=="AI Knowledge Chat":
+    st.subheader("AI Knowledge Chat")
+    question=st.text_input("Ask your organization’s memory",placeholder="What solution was used for the previous server issue?")
+    k=st.slider("Number of results",1,8,3)
+    if st.button("🔍 Search Memory",type="primary"):
+        if not st.session_state.chunks: st.warning("Upload and process documents first.")
+        elif not question.strip(): st.warning("Enter a question.")
